@@ -1,0 +1,43 @@
+diff --git a/django/db/migrations/serializer.py b/django/db/migrations/serializer.py
+index 7d226955d5..7a714f38fc 100644
+--- a/django/db/migrations/serializer.py
++++ b/django/db/migrations/serializer.py
+@@ -1,3 +1,4 @@
++import sys
+ import builtins
+ import collections.abc
+ import datetime
+@@ -95,6 +96,12 @@ class DeconstructableSerializer(BaseSerializer):
+             imports = {"from django.db import models"}
+             name = "models.%s" % name
+         else:
++            parts = path.split(".")
++            for i in range(len(parts) - 1, 0, -1):
++                module_candidate = ".".join(parts[:i])
++                if module_candidate in sys.modules:
++                    module = module_candidate
++                    break
+             imports = {"import %s" % module}
+             name = path
+         return name, imports
+@@ -143,7 +150,7 @@ class FunctionTypeSerializer(BaseSerializer):
+         if getattr(self.value, "__self__", None) and isinstance(self.value.__self__, type):
+             klass = self.value.__self__
+             module = klass.__module__
+-            return "%s.%s.%s" % (module, klass.__name__, self.value.__name__), {"import %s" % module}
++            return "%s.%s.%s" % (module, klass.__qualname__ if "<" not in klass.__qualname__ else klass.__name__, self.value.__name__), {"import %s" % module}
+         # Further error checking
+         if self.value.__name__ == '<lambda>':
+             raise ValueError("Cannot serialize function: lambda")
+@@ -267,9 +274,9 @@ class TypeSerializer(BaseSerializer):
+         if hasattr(self.value, "__module__"):
+             module = self.value.__module__
+             if module == builtins.__name__:
+-                return self.value.__name__, set()
++                return self.value.__qualname__, set()
+             else:
+-                return "%s.%s" % (module, self.value.__name__), {"import %s" % module}
++                return "%s.%s" % (module, self.value.__qualname__ if "<" not in self.value.__qualname__ else self.value.__name__), {"import %s" % module}
+ 
+ 
+ class UUIDSerializer(BaseSerializer):

@@ -1,0 +1,53 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 8915616b..185159ae 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -1561,7 +1561,8 @@ class Plotter:
+         for var in legend_vars:
+             var_legend = scales[var]._legend
+             if var_legend is not None:
+-                values, labels = var_legend
++                values, labels, *rest = var_legend
++                offset = rest[0] if rest else ""
+                 for (_, part_id), part_vars, _ in schema:
+                     if data.ids[var] == part_id:
+                         # Allow multiple plot semantics to represent same data variable
+@@ -1569,6 +1570,8 @@ class Plotter:
+                         break
+                 else:
+                     title = self._resolve_label(p, var, data.names[var])
++                    if offset:
++                        title = f"{title} ({offset})"
+                     entry = (title, data.ids[var]), [var], (values, labels)
+                     schema.append(entry)
+ 
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+index 55874bf2..bb9d0423 100644
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -378,8 +378,10 @@ class ContinuousBase(Scale):
+             axis.set_view_interval(vmin, vmax)
+             locs = axis.major.locator()
+             locs = locs[(vmin <= locs) & (locs <= vmax)]
++            axis.major.formatter.set_locs(locs)
+             labels = axis.major.formatter.format_ticks(locs)
+-            new._legend = list(locs), list(labels)
++            offset = getattr(axis.major.formatter, "get_offset", lambda: "")()
++            new._legend = list(locs), list(labels), offset
+ 
+         return new
+ 
+diff --git a/seaborn/utils.py b/seaborn/utils.py
+index 2407853c..e96a0ca1 100644
+--- a/seaborn/utils.py
++++ b/seaborn/utils.py
+@@ -706,6 +706,9 @@ def locator_to_legend_entries(locator, limits, dtype):
+     # formatted_levels = formatter.format_ticks(raw_levels)
+     formatter.set_locs(raw_levels)
+     formatted_levels = [formatter(x) for x in raw_levels]
++    offset = getattr(formatter, "get_offset", lambda: "")()
++    if offset:
++        formatted_levels = [f"{l} {offset}" if l else l for l in formatted_levels]
+ 
+     return raw_levels, formatted_levels
+ 

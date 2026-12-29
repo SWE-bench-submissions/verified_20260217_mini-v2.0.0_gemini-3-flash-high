@@ -1,0 +1,61 @@
+diff --git a/sympy/printing/mathml.py b/sympy/printing/mathml.py
+index 3f8b8d49e..428451ca0 100644
+--- a/sympy/printing/mathml.py
++++ b/sympy/printing/mathml.py
+@@ -743,11 +743,6 @@ def _print_Sum(self, e):
+         return mrow
+ 
+     def _print_Symbol(self, sym, style='plain'):
+-        x = self.dom.createElement('mi')
+-
+-        if style == 'bold':
+-            x.setAttribute('mathvariant', 'bold')
+-
+         def join(items):
+             if len(items) > 1:
+                 mrow = self.dom.createElement('mrow')
+@@ -779,27 +774,29 @@ def translate(s):
+ 
+         mname = self.dom.createElement('mi')
+         mname.appendChild(self.dom.createTextNode(name))
++        if style == 'bold':
++            mname.setAttribute('mathvariant', 'bold')
++
+         if len(supers) == 0:
+             if len(subs) == 0:
+-                x.appendChild(self.dom.createTextNode(name))
++                return mname
+             else:
+-                msub = self.dom.createElement('msub')
+-                msub.appendChild(mname)
+-                msub.appendChild(join(subs))
+-                x.appendChild(msub)
++                res = self.dom.createElement('msub')
++                res.appendChild(mname)
++                res.appendChild(join(subs))
++                return res
+         else:
+             if len(subs) == 0:
+-                msup = self.dom.createElement('msup')
+-                msup.appendChild(mname)
+-                msup.appendChild(join(supers))
+-                x.appendChild(msup)
++                res = self.dom.createElement('msup')
++                res.appendChild(mname)
++                res.appendChild(join(supers))
++                return res
+             else:
+-                msubsup = self.dom.createElement('msubsup')
+-                msubsup.appendChild(mname)
+-                msubsup.appendChild(join(subs))
+-                msubsup.appendChild(join(supers))
+-                x.appendChild(msubsup)
+-        return x
++                res = self.dom.createElement('msubsup')
++                res.appendChild(mname)
++                res.appendChild(join(subs))
++                res.appendChild(join(supers))
++                return res
+ 
+     def _print_MatrixSymbol(self, sym):
+         return self._print_Symbol(sym, style=self._settings['mat_symbol_style'])

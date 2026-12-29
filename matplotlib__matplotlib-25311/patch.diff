@@ -1,0 +1,32 @@
+diff --git a/lib/matplotlib/artist.py b/lib/matplotlib/artist.py
+index 7e2b64b630..1e572528f9 100644
+--- a/lib/matplotlib/artist.py
++++ b/lib/matplotlib/artist.py
+@@ -218,6 +218,8 @@ class Artist:
+         # remove the unpicklable remove method, this will get re-added on load
+         # (by the Axes) if the artist lives on an Axes.
+         d['stale_callback'] = None
++        if '_draggable' in d:
++            d['_draggable'] = None
+         return d
+ 
+     def remove(self):
+diff --git a/lib/matplotlib/offsetbox.py b/lib/matplotlib/offsetbox.py
+index 1dee8a23d9..ed01a23162 100644
+--- a/lib/matplotlib/offsetbox.py
++++ b/lib/matplotlib/offsetbox.py
+@@ -1514,6 +1514,14 @@ class DraggableBase:
+                 'button_release_event', self.on_release),
+         ]
+ 
++    def __getstate__(self):
++        d = self.__dict__.copy()
++        d["canvas"] = None
++        d["cids"] = []
++        d.pop("background", None)
++        d.pop("_c1", None)
++        return d
++
+     def on_motion(self, evt):
+         if self._check_still_parented() and self.got_artist:
+             dx = evt.x - self.mouse_x

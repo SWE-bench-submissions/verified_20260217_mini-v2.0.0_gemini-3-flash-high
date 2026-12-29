@@ -1,0 +1,40 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index 451d0b4e1f..8be5bc90b5 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -76,7 +76,7 @@ class ForeignKeyDeferredAttribute(DeferredAttribute):
+     def __set__(self, instance, value):
+         if instance.__dict__.get(self.field.attname) != value and self.field.is_cached(instance):
+             self.field.delete_cached_value(instance)
+-        instance.__dict__[self.field.attname] = value
++        super().__set__(instance, value)
+ 
+ 
+ class ForwardManyToOneDescriptor:
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 96409cc67c..2d84edb818 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -132,6 +132,22 @@ class DeferredAttribute:
+     def __init__(self, field):
+         self.field = field
+ 
++    def __set__(self, instance, value):
++        data = instance.__dict__
++        if data.get(self.field.attname) == value and self.field.attname in data:
++            return
++        data[self.field.attname] = value
++        if self.field.primary_key:
++            opts = instance._meta
++            for parent, link_field in opts.parents.items():
++                if link_field and self.field == link_field:
++                    setattr(instance, parent._meta.pk.attname, value)
++                    return
++            if self.field.model != opts.model:
++                link_field = opts.get_ancestor_link(self.field.model)
++                if link_field and link_field.attname != self.field.attname:
++                    setattr(instance, link_field.attname, value)
++
+     def __get__(self, instance, cls=None):
+         """
+         Retrieve and caches the value from the datastore on the first lookup.

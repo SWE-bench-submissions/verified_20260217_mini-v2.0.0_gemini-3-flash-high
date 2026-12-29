@@ -1,0 +1,72 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index e3b14a41a0..1a9ca52f43 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -414,6 +414,7 @@ class Model(metaclass=ModelBase):
+ 
+         # Set up the storage for instance state
+         self._state = ModelState()
++        self._state._had_explicit_pk = 'pk' in kwargs
+ 
+         # There is a rather weird disparity here; if kwargs, it's set, then args
+         # overrides it. It should be one or the other; don't duplicate the work
+@@ -432,6 +433,8 @@ class Model(metaclass=ModelBase):
+             for val, field in zip(args, fields_iter):
+                 if val is _DEFERRED:
+                     continue
++                if field.primary_key:
++                    self._state._had_explicit_pk = True
+                 _setattr(self, field.attname, val)
+         else:
+             # Slower, kwargs-ready version.
+@@ -439,6 +442,8 @@ class Model(metaclass=ModelBase):
+             for val, field in zip(args, fields_iter):
+                 if val is _DEFERRED:
+                     continue
++                if field.primary_key:
++                    self._state._had_explicit_pk = True
+                 _setattr(self, field.attname, val)
+                 kwargs.pop(field.name, None)
+ 
+@@ -455,16 +460,22 @@ class Model(metaclass=ModelBase):
+                     try:
+                         # Assume object instance was passed in.
+                         rel_obj = kwargs.pop(field.name)
++                        if field.primary_key:
++                            self._state._had_explicit_pk = True
+                         is_related_object = True
+                     except KeyError:
+                         try:
+                             # Object instance wasn't passed in -- must be an ID.
+                             val = kwargs.pop(field.attname)
++                            if field.primary_key:
++                                self._state._had_explicit_pk = True
+                         except KeyError:
+                             val = field.get_default()
+                 else:
+                     try:
+                         val = kwargs.pop(field.attname)
++                        if field.primary_key:
++                            self._state._had_explicit_pk = True
+                     except KeyError:
+                         # This is done with an exception rather than the
+                         # default argument on pop because we don't want
+@@ -500,6 +511,7 @@ class Model(metaclass=ModelBase):
+             for kwarg in kwargs:
+                 raise TypeError("%s() got an unexpected keyword argument '%s'" % (cls.__name__, kwarg))
+         super().__init__()
++        self._state._init_pk_value = self.pk
+         post_init.send(sender=cls, instance=self)
+ 
+     @classmethod
+@@ -852,7 +864,9 @@ class Model(metaclass=ModelBase):
+             not force_insert and
+             self._state.adding and
+             self._meta.pk.default and
+-            self._meta.pk.default is not NOT_PROVIDED
++            self._meta.pk.default is not NOT_PROVIDED and
++            not getattr(self._state, '_had_explicit_pk', False) and
++            self.pk == getattr(self._state, '_init_pk_value', object())
+         ):
+             force_insert = True
+         # If possible, try an UPDATE. If that doesn't update anything, do an INSERT.

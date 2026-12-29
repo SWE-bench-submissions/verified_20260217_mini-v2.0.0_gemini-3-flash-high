@@ -1,0 +1,26 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index 3a462f1c4c..eaaa22ecb1 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -234,7 +234,7 @@ class Collector:
+         """
+         return related.related_model._base_manager.using(self.using).filter(
+             **{"%s__in" % related.field.name: objs}
+-        )
++        ).only(*[f.name for f in related.related_model._meta.concrete_fields if f.is_relation or f.primary_key])
+ 
+     def instances_with_model(self):
+         for model, instances in self.data.items():
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 84236107f3..19a140d3ec 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -695,6 +695,8 @@ class QuerySet:
+         del_query.query.select_related = False
+         del_query.query.clear_ordering(force_empty=True)
+ 
++        opts = del_query.model._meta
++        del_query = del_query.only(*[f.name for f in opts.concrete_fields if f.is_relation or f.primary_key])
+         collector = Collector(using=del_query.db)
+         collector.collect(del_query)
+         deleted, _rows_count = collector.delete()

@@ -1,0 +1,23 @@
+diff --git a/lib/matplotlib/cbook.py b/lib/matplotlib/cbook.py
+index c9699b2e21..5b030d57f6 100644
+--- a/lib/matplotlib/cbook.py
++++ b/lib/matplotlib/cbook.py
+@@ -846,6 +846,18 @@ class Grouper:
+         siblings = self._mapping.get(weakref.ref(a), [weakref.ref(a)])
+         return [x() for x in siblings]
+ 
++    def __getstate__(self):
++        return [
++            [obj for obj in group if obj is not None]
++            for group in self
++        ]
++
++    def __setstate__(self, state):
++        self._mapping = {}
++        for group in state:
++            if group:
++                self.join(*group)
++
+ 
+ class GrouperView:
+     """Immutable view over a `.Grouper`."""

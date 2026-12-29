@@ -1,0 +1,23 @@
+diff --git a/sympy/polys/polytools.py b/sympy/polys/polytools.py
+index c9e77a901f..ac1f731530 100644
+--- a/sympy/polys/polytools.py
++++ b/sympy/polys/polytools.py
+@@ -5950,6 +5950,18 @@ def _symbolic_factor_list(expr, opt, method):
+ 
+                 factors.append((_factors_product(other), exp))
+ 
++    if method == 'sqf':
++        new_factors = {}
++        rem_factors = []
++        for f, k in factors:
++            if k != 1:
++                if k in new_factors:
++                    new_factors[k] = new_factors[k] * f
++                else:
++                    new_factors[k] = f
++            else:
++                rem_factors.append((f, k))
++        factors = [(f, k) for k, f in new_factors.items()] + rem_factors
+     return coeff, factors
+ 
+ 

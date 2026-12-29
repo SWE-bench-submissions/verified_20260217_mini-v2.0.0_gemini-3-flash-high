@@ -1,0 +1,83 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..a4b37dae 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -183,6 +183,14 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         node.locals_type = collections.defaultdict(list)
+         if self.tag:
+             node.uid = self.generate_id()
++        if hasattr(node, "args") and node.args and node.args.args:
++            for i, arg in enumerate(node.args.args):
++                if i < len(node.args.annotations) and node.args.annotations[i]:
++                    try:
++                        for inferred in node.args.annotations[i].infer():
++                            node.locals_type[arg.name].append(inferred)
++                    except astroid.InferenceError:
++                        pass
+ 
+     link_project = visit_project
+     link_module = visit_module
+@@ -219,6 +227,11 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+ 
+             current = frame.locals_type[node.name]
+             values = set(node.infer())
++            if isinstance(node.parent, astroid.AnnAssign) and node.parent.annotation:
++                try:
++                    values.update(node.parent.annotation.infer())
++                except astroid.InferenceError:
++                    pass
+             frame.locals_type[node.name] = list(set(current) | values)
+         except astroid.InferenceError:
+             pass
+@@ -231,6 +244,21 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+         """
+         try:
+             values = set(node.infer())
++            if isinstance(node.parent, astroid.Assign):
++                if isinstance(node.parent.value, astroid.Name):
++                    name = node.parent.value.name
++                    frame = node.frame()
++                    if hasattr(frame, "locals_type") and name in frame.locals_type:
++                        values.update(frame.locals_type[name])
++                    if isinstance(frame, astroid.FunctionDef):
++                        for i, arg in enumerate(frame.args.args):
++                            if arg.name == name and i < len(frame.args.annotations):
++                                ann = frame.args.annotations[i]
++                                if ann:
++                                    try:
++                                        values.update(ann.infer())
++                                    except astroid.InferenceError:
++                                        pass
+             current = set(parent.instance_attrs_type[node.attrname])
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:
+diff --git a/pylint/pyreverse/writer.py b/pylint/pyreverse/writer.py
+index 0d80bb9c..50538328 100644
+--- a/pylint/pyreverse/writer.py
++++ b/pylint/pyreverse/writer.py
+@@ -134,11 +134,20 @@ class DotWriter(DiagramWriter):
+         if not self.config.only_classnames:
+             label = r"{}|{}\l|".format(label, r"\l".join(obj.attrs))
+             for func in obj.methods:
+-                if func.args.args:
+-                    args = [arg.name for arg in func.args.args if arg.name != "self"]
+-                else:
+-                    args = []
+-                label = r"{}{}({})\l".format(label, func.name, ", ".join(args))
++                args = []
++                for i, arg in enumerate(func.args.args):
++                    if arg.name == "self":
++                        continue
++                    arg_str = arg.name
++                    if func.args.annotations and i < len(func.args.annotations):
++                        annotation = func.args.annotations[i]
++                        if annotation:
++                            arg_str += f" : {annotation.as_string()}"
++                    args.append(arg_str)
++                label = r"{}{}({})".format(label, func.name, ", ".join(args))
++                if func.returns:
++                    label = r"{} : {}".format(label, func.returns.as_string())
++                label = r"{}\l".format(label)
+             label = "{%s}" % label
+         if is_exception(obj.node):
+             return dict(fontcolor="red", label=label, shape="record")

@@ -1,0 +1,15 @@
+diff --git a/sympy/printing/mathematica.py b/sympy/printing/mathematica.py
+index ea7e3a2d9..bf1c4abe7 100644
+--- a/sympy/printing/mathematica.py
++++ b/sympy/printing/mathematica.py
+@@ -65,6 +65,10 @@ def __init__(self, settings={}):
+ 
+     doprint = StrPrinter.doprint
+ 
++    def _print_Max(self, expr):
++        return self._print_Function(expr)
++    _print_Min = _print_Max
++
+     def _print_Pow(self, expr):
+         PREC = precedence(expr)
+         return '%s^%s' % (self.parenthesize(expr.base, PREC),

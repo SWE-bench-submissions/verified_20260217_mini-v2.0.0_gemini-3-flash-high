@@ -1,0 +1,52 @@
+diff --git a/sympy/functions/elementary/miscellaneous.py b/sympy/functions/elementary/miscellaneous.py
+index 5f9fe73c5..d474351a5 100644
+--- a/sympy/functions/elementary/miscellaneous.py
++++ b/sympy/functions/elementary/miscellaneous.py
+@@ -339,8 +339,6 @@ def real_root(arg, n=None, evaluate=None):
+ 
+ class MinMaxBase(Expr, LatticeOp):
+     def __new__(cls, *args, **assumptions):
+-        if not args:
+-            raise ValueError("The Max/Min functions must have arguments.")
+ 
+         args = (sympify(arg) for arg in args)
+ 
+@@ -646,6 +644,9 @@ class Max(MinMaxBase, Application):
+     """
+     Return, if possible, the maximum value of the list.
+ 
++    When number of arguments is zero, then
++    return negative infinity.
++
+     When number of arguments is equal one, then
+     return this argument.
+ 
+@@ -671,6 +672,8 @@ class Max(MinMaxBase, Application):
+     ========
+ 
+     >>> from sympy import Max, Symbol, oo
++    >>> Max()
++    -oo
+     >>> from sympy.abc import x, y
+     >>> p = Symbol('p', positive=True)
+     >>> n = Symbol('n', negative=True)
+@@ -765,6 +768,10 @@ def _eval_is_negative(self):
+ class Min(MinMaxBase, Application):
+     """
+     Return, if possible, the minimum value of the list.
++
++    When number of arguments is zero, then
++    return infinity.
++
+     It is named ``Min`` and not ``min`` to avoid conflicts
+     with the built-in function ``min``.
+ 
+@@ -772,6 +779,8 @@ class Min(MinMaxBase, Application):
+     ========
+ 
+     >>> from sympy import Min, Symbol, oo
++    >>> Min()
++    oo
+     >>> from sympy.abc import x, y
+     >>> p = Symbol('p', positive=True)
+     >>> n = Symbol('n', negative=True)

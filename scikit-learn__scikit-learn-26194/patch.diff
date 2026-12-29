@@ -1,0 +1,23 @@
+diff --git a/sklearn/metrics/_ranking.py b/sklearn/metrics/_ranking.py
+index 0cdead923..5de98e7a2 100644
+--- a/sklearn/metrics/_ranking.py
++++ b/sklearn/metrics/_ranking.py
+@@ -1019,7 +1019,7 @@ def roc_curve(
+     thresholds : ndarray of shape = (n_thresholds,)
+         Decreasing thresholds on the decision function used to compute
+         fpr and tpr. `thresholds[0]` represents no instances being predicted
+-        and is arbitrarily set to `max(y_score) + 1`.
++        and is arbitrarily set to `max(y_score) + 1` (at most 1 if `max(y_score) <= 1`).
+ 
+     See Also
+     --------
+@@ -1085,6 +1085,9 @@ def roc_curve(
+     fps = np.r_[0, fps]
+     thresholds = np.r_[thresholds[0] + 1, thresholds]
+ 
++    if thresholds[1] <= 1:
++        thresholds[0] = min(1, thresholds[0])
++
+     if fps[-1] <= 0:
+         warnings.warn(
+             "No negative samples in y_true, false positive value should be meaningless",

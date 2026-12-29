@@ -1,0 +1,63 @@
+diff --git a/sphinx/directives/other.py b/sphinx/directives/other.py
+index 19f7c0a8d..9155ed7c1 100644
+--- a/sphinx/directives/other.py
++++ b/sphinx/directives/other.py
+@@ -376,7 +376,57 @@ class Include(BaseInclude, SphinxDirective):
+         rel_filename, filename = self.env.relfn2path(self.arguments[0])
+         self.arguments[0] = filename
+         self.env.note_included(filename)
+-        return super().run()
++        if not self.state.document.settings.file_insertion_enabled:
++            return super().run()
++
++        from docutils.io import FileInput
++
++        from sphinx.util.osutil import relpath
++
++        encoding = self.options.get(
++            "encoding", self.state.document.settings.input_encoding)
++        error_handler = self.state.document.settings.input_encoding_error_handler
++
++        try:
++            file_input = FileInput(source_path=filename,
++                                   encoding=encoding,
++                                   error_handler=error_handler)
++            content = file_input.read()
++        except Exception:
++            # Fallback to default behavior if reading fails here,
++            # so docutils can handle the error.
++            return super().run()
++
++        # Fire source-read event
++        docname = self.env.path2doc(filename)
++        if docname is None:
++            docname = relpath(filename, self.env.srcdir)
++
++        arg = [content]
++        self.env.events.emit('source-read', docname, arg)
++        new_content = arg[0]
++
++        if new_content == content:
++            # No change, just let docutils handle it
++            return super().run()
++
++        # Content was changed! We need to make docutils use the new content.
++        # We patch FileInput.read for this instance.
++        import os
++        abs_filename = os.path.abspath(filename)
++        original_read = FileInput.read
++
++        def patched_read(self_input: FileInput) -> str:
++            actual_path = getattr(self_input, 'source_path', None)
++            if actual_path is not None and os.path.abspath(actual_path) == abs_filename:
++                return new_content
++            return original_read(self_input)
++
++        FileInput.read = patched_read  # type: ignore[assignment]
++        try:
++            return super().run()
++        finally:
++            FileInput.read = original_read  # type: ignore[assignment]
+ 
+ 
+ def setup(app: Sphinx) -> dict[str, Any]:
