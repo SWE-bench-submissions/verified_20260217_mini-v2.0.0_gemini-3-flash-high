@@ -1,0 +1,28 @@
+diff --git a/django/db/backends/base/operations.py b/django/db/backends/base/operations.py
+index 2e283a3193..f5d9a23445 100644
+--- a/django/db/backends/base/operations.py
++++ b/django/db/backends/base/operations.py
+@@ -580,7 +580,9 @@ class BaseDatabaseOperations:
+ 
+     def convert_durationfield_value(self, value, expression, connection):
+         if value is not None:
+-            return datetime.timedelta(0, 0, value)
++            if isinstance(value, datetime.timedelta):
++                return value
++            return datetime.timedelta(microseconds=float(value))
+ 
+     def check_expression_support(self, expression):
+         """
+diff --git a/django/db/backends/sqlite3/base.py b/django/db/backends/sqlite3/base.py
+index 31e8a55a43..efa275aae3 100644
+--- a/django/db/backends/sqlite3/base.py
++++ b/django/db/backends/sqlite3/base.py
+@@ -561,6 +561,8 @@ def _sqlite_format_dtdelta(conn, lhs, rhs):
+         return None
+     # typecast_timestamp returns a date or a datetime without timezone.
+     # It will be formatted as "%Y-%m-%d" or "%Y-%m-%d %H:%M:%S[.%f]"
++    if isinstance(out, datetime.timedelta):
++        return duration_microseconds(out)
+     return str(out)
+ 
+ 

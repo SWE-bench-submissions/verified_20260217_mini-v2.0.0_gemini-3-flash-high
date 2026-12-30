@@ -1,0 +1,32 @@
+diff --git a/sympy/physics/quantum/tensorproduct.py b/sympy/physics/quantum/tensorproduct.py
+index 9dd10d219..4bf3394c9 100644
+--- a/sympy/physics/quantum/tensorproduct.py
++++ b/sympy/physics/quantum/tensorproduct.py
+@@ -319,6 +319,8 @@ def tensor_product_simp_Mul(e):
+     if n_nc == 0 or n_nc == 1:
+         return e
+     elif e.has(TensorProduct):
++        new_nc_part = [tensor_product_simp(arg) for arg in nc_part]
++        nc_part = new_nc_part
+         current = nc_part[0]
+         if not isinstance(current, TensorProduct):
+             raise TypeError('TensorProduct expected, got: %r' % current)
+@@ -376,13 +378,16 @@ def tensor_product_simp(e, **hints):
+     commutators and anticommutators as well:
+ 
+     >>> tensor_product_simp(e**2)
+-    (A*C)x(B*D)**2
++    ((A*C)**2)x((B*D)**2)
+ 
+     """
+     if isinstance(e, Add):
+         return Add(*[tensor_product_simp(arg) for arg in e.args])
+     elif isinstance(e, Pow):
+-        return tensor_product_simp(e.base) ** e.exp
++        new_base = tensor_product_simp(e.base)
++        if isinstance(new_base, TensorProduct):
++            return TensorProduct(*[arg**e.exp for arg in new_base.args])
++        return new_base ** e.exp
+     elif isinstance(e, Mul):
+         return tensor_product_simp_Mul(e)
+     elif isinstance(e, Commutator):

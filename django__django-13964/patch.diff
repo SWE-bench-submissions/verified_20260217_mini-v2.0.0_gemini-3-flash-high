@@ -1,0 +1,20 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 2428218696..1231765597 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -933,10 +933,13 @@ class Model(metaclass=ModelBase):
+                         "%s() prohibited to prevent data loss due to unsaved "
+                         "related object '%s'." % (operation_name, field.name)
+                     )
+-                elif getattr(self, field.attname) is None:
++                else:
+                     # Use pk from related object if it has been saved after
+                     # an assignment.
+-                    setattr(self, field.attname, obj.pk)
++                    for l_field, r_field in field.related_fields:
++                        r_value = getattr(obj, r_field.attname)
++                        if getattr(self, l_field.attname) != r_value:
++                            setattr(self, l_field.attname, r_value)
+                 # If the relationship's pk/to_field was changed, clear the
+                 # cached relationship.
+                 if getattr(obj, field.target_field.attname) != getattr(self, field.attname):

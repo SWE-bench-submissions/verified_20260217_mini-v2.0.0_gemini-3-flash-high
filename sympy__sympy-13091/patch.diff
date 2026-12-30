@@ -1,0 +1,608 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index db4e97184..74423bad8 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -313,7 +313,7 @@ def __eq__(self, other):
+             try:
+                 other = _sympify(other)
+             except SympifyError:
+-                return False    # sympy != other
++                return NotImplemented    # sympy != other
+ 
+             if type(self) != type(other):
+                 return False
+@@ -329,7 +329,10 @@ def __ne__(self, other):
+ 
+            but faster
+         """
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def dummy_eq(self, other, symbol=None):
+         """
+diff --git a/sympy/core/expr.py b/sympy/core/expr.py
+index 34e0ecb78..b0e61b889 100644
+--- a/sympy/core/expr.py
++++ b/sympy/core/expr.py
+@@ -248,7 +248,7 @@ def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
++            return NotImplemented
+         for me in (self, other):
+             if (me.is_complex and me.is_real is False) or \
+                     me.has(S.ComplexInfinity):
+@@ -270,7 +270,7 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
++            return NotImplemented
+         for me in (self, other):
+             if (me.is_complex and me.is_real is False) or \
+                     me.has(S.ComplexInfinity):
+@@ -292,7 +292,7 @@ def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s > %s" % (self, other))
++            return NotImplemented
+         for me in (self, other):
+             if (me.is_complex and me.is_real is False) or \
+                     me.has(S.ComplexInfinity):
+@@ -314,7 +314,7 @@ def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s < %s" % (self, other))
++            return NotImplemented
+         for me in (self, other):
+             if (me.is_complex and me.is_real is False) or \
+                     me.has(S.ComplexInfinity):
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 75dd9ec15..44dc1f944 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -828,7 +828,10 @@ def __eq__(self, other):
+             self._extra_kwargs == other._extra_kwargs)
+ 
+     def __ne__(self, other):
+-        return not self == other
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+ class WildFunction(Function, AtomicExpr):
+     """
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 864d05508..fa1880e0c 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -697,7 +697,7 @@ def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s < %s" % (self, other))
++            return NotImplemented
+         raise NotImplementedError('%s needs .__lt__() method' %
+             (self.__class__.__name__))
+ 
+@@ -705,7 +705,7 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
++            return NotImplemented
+         raise NotImplementedError('%s needs .__le__() method' %
+             (self.__class__.__name__))
+ 
+@@ -713,14 +713,14 @@ def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s > %s" % (self, other))
++            return NotImplemented
+         return _sympify(other).__lt__(self)
+ 
+     def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
++            return NotImplemented
+         return _sympify(other).__le__(self)
+ 
+     def __hash__(self):
+@@ -1258,7 +1258,7 @@ def __eq__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            return False    # sympy != other  -->  not ==
++            return NotImplemented    # sympy != other  -->  not ==
+         if isinstance(other, NumberSymbol):
+             if other.is_irrational:
+                 return False
+@@ -1276,13 +1276,16 @@ def __eq__(self, other):
+         return False    # Float != non-Number
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s > %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, NumberSymbol):
+             return other.__le__(self)
+         if other.is_comparable:
+@@ -1296,7 +1299,7 @@ def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, NumberSymbol):
+             return other.__lt__(self)
+         if other.is_comparable:
+@@ -1310,7 +1313,7 @@ def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s < %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, NumberSymbol):
+             return other.__ge__(self)
+         if other.is_real and other.is_number:
+@@ -1324,7 +1327,7 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, NumberSymbol):
+             return other.__gt__(self)
+         if other.is_real and other.is_number:
+@@ -1719,7 +1722,7 @@ def __eq__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            return False    # sympy != other  -->  not ==
++            return NotImplemented    # sympy != other  -->  not ==
+         if isinstance(other, NumberSymbol):
+             if other.is_irrational:
+                 return False
+@@ -1734,13 +1737,16 @@ def __eq__(self, other):
+         return False
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s > %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, NumberSymbol):
+             return other.__le__(self)
+         expr = self
+@@ -1758,7 +1764,7 @@ def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, NumberSymbol):
+             return other.__lt__(self)
+         expr = self
+@@ -1776,7 +1782,7 @@ def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s < %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, NumberSymbol):
+             return other.__ge__(self)
+         expr = self
+@@ -1794,7 +1800,7 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
++            return NotImplemented
+         expr = self
+         if isinstance(other, NumberSymbol):
+             return other.__gt__(self)
+@@ -2112,13 +2118,16 @@ def __eq__(self, other):
+         return Rational.__eq__(self, other)
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s > %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, Integer):
+             return _sympify(self.p > other.p)
+         return Rational.__gt__(self, other)
+@@ -2127,7 +2136,7 @@ def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s < %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, Integer):
+             return _sympify(self.p < other.p)
+         return Rational.__lt__(self, other)
+@@ -2136,7 +2145,7 @@ def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, Integer):
+             return _sympify(self.p >= other.p)
+         return Rational.__ge__(self, other)
+@@ -2145,7 +2154,7 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
++            return NotImplemented
+         if isinstance(other, Integer):
+             return _sympify(self.p <= other.p)
+         return Rational.__le__(self, other)
+@@ -2840,7 +2849,7 @@ def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s < %s" % (self, other))
++            return NotImplemented
+         if other.is_real:
+             return S.false
+         return Expr.__lt__(self, other)
+@@ -2849,7 +2858,7 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
++            return NotImplemented
+         if other.is_real:
+             if other.is_finite or other is S.NegativeInfinity:
+                 return S.false
+@@ -2863,7 +2872,7 @@ def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s > %s" % (self, other))
++            return NotImplemented
+         if other.is_real:
+             if other.is_finite or other is S.NegativeInfinity:
+                 return S.true
+@@ -2877,7 +2886,7 @@ def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
++            return NotImplemented
+         if other.is_real:
+             return S.true
+         return Expr.__ge__(self, other)
+@@ -3061,7 +3070,7 @@ def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s < %s" % (self, other))
++            return NotImplemented
+         if other.is_real:
+             if other.is_finite or other is S.Infinity:
+                 return S.true
+@@ -3075,7 +3084,7 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
++            return NotImplemented
+         if other.is_real:
+             return S.true
+         return Expr.__le__(self, other)
+@@ -3084,7 +3093,7 @@ def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s > %s" % (self, other))
++            return NotImplemented
+         if other.is_real:
+             return S.false
+         return Expr.__gt__(self, other)
+@@ -3093,7 +3102,7 @@ def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
++            return NotImplemented
+         if other.is_real:
+             if other.is_finite or other is S.Infinity:
+                 return S.false
+@@ -3339,7 +3348,7 @@ def __eq__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            return False    # sympy != other  -->  not ==
++            return NotImplemented    # sympy != other  -->  not ==
+         if self is other:
+             return True
+         if isinstance(other, Number) and self.is_irrational:
+@@ -3348,13 +3357,16 @@ def __eq__(self, other):
+         return False    # NumberSymbol != non-(Number|self)
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s < %s" % (self, other))
++            return NotImplemented
+         if self is other:
+             return S.false
+         if isinstance(other, Number):
+@@ -3375,7 +3387,7 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
++            return NotImplemented
+         if self is other:
+             return S.true
+         if other.is_real and other.is_number:
+@@ -3388,7 +3400,7 @@ def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s > %s" % (self, other))
++            return NotImplemented
+         r = _sympify((-self) < (-other))
+         if r in (S.true, S.false):
+             return r
+@@ -3399,7 +3411,7 @@ def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
++            return NotImplemented
+         r = _sympify((-self) <= (-other))
+         if r in (S.true, S.false):
+             return r
+diff --git a/sympy/matrices/matrices.py b/sympy/matrices/matrices.py
+index d9b2dea43..96fb0b3b6 100644
+--- a/sympy/matrices/matrices.py
++++ b/sympy/matrices/matrices.py
+@@ -1860,7 +1860,10 @@ def __mathml__(self):
+ 
+     # needed for python 2 compatibility
+     def __ne__(self, other):
+-        return not self == other
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def _matrix_pow_by_jordan_blocks(self, num):
+         from sympy.matrices import diag, MutableMatrix
+diff --git a/sympy/physics/optics/medium.py b/sympy/physics/optics/medium.py
+index 5745f100f..0e9660e03 100644
+--- a/sympy/physics/optics/medium.py
++++ b/sympy/physics/optics/medium.py
+@@ -189,4 +189,7 @@ def __eq__(self, other):
+         return self.refractive_index == other.refractive_index
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+diff --git a/sympy/physics/vector/dyadic.py b/sympy/physics/vector/dyadic.py
+index bc73244cb..b1fa5bf92 100644
+--- a/sympy/physics/vector/dyadic.py
++++ b/sympy/physics/vector/dyadic.py
+@@ -147,7 +147,10 @@ def __mul__(self, other):
+         return Dyadic(newlist)
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def __neg__(self):
+         return self * -1
+diff --git a/sympy/physics/vector/frame.py b/sympy/physics/vector/frame.py
+index 311749774..7f3922a3e 100644
+--- a/sympy/physics/vector/frame.py
++++ b/sympy/physics/vector/frame.py
+@@ -70,7 +70,10 @@ def __eq__(self, other):
+         return False
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def __hash__(self):
+         return tuple((self._id[0].__hash__(), self._id[1])).__hash__()
+diff --git a/sympy/physics/vector/vector.py b/sympy/physics/vector/vector.py
+index 9d84b938b..6abac093e 100644
+--- a/sympy/physics/vector/vector.py
++++ b/sympy/physics/vector/vector.py
+@@ -166,7 +166,10 @@ def __mul__(self, other):
+         return Vector(newlist)
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def __neg__(self):
+         return self * -1
+diff --git a/sympy/polys/agca/modules.py b/sympy/polys/agca/modules.py
+index 54f22f343..013364a7e 100644
+--- a/sympy/polys/agca/modules.py
++++ b/sympy/polys/agca/modules.py
+@@ -124,7 +124,10 @@ def __eq__(self, other):
+         return self.is_submodule(other) and other.is_submodule(self)
+ 
+     def __ne__(self, other):
+-        return not (self == other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def is_zero(self):
+         """Returns True if ``self`` is a zero module."""
+diff --git a/sympy/polys/domains/pythonrational.py b/sympy/polys/domains/pythonrational.py
+index e42ca8a12..d4c089cc0 100644
+--- a/sympy/polys/domains/pythonrational.py
++++ b/sympy/polys/domains/pythonrational.py
+@@ -248,7 +248,10 @@ def __eq__(self, other):
+             return False
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def _cmp(self, other, op):
+         try:
+diff --git a/sympy/polys/fields.py b/sympy/polys/fields.py
+index 4c851e576..0954b56ff 100644
+--- a/sympy/polys/fields.py
++++ b/sympy/polys/fields.py
+@@ -151,7 +151,10 @@ def __eq__(self, other):
+             (other.symbols, other.ngens, other.domain, other.order)
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def raw_new(self, numer, denom=None):
+         return self.dtype(numer, denom)
+diff --git a/sympy/polys/monomials.py b/sympy/polys/monomials.py
+index e0f55ac5b..1fbd31281 100644
+--- a/sympy/polys/monomials.py
++++ b/sympy/polys/monomials.py
+@@ -446,7 +446,10 @@ def __eq__(self, other):
+         return self.exponents == exponents
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def __mul__(self, other):
+         if isinstance(other, Monomial):
+diff --git a/sympy/polys/orderings.py b/sympy/polys/orderings.py
+index 881ddacd7..dcc19ca1d 100644
+--- a/sympy/polys/orderings.py
++++ b/sympy/polys/orderings.py
+@@ -30,7 +30,10 @@ def __hash__(self):
+         return hash(self.__class__)
+ 
+     def __ne__(self, other):
+-        return not (self == other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+ class LexOrder(MonomialOrder):
+     """Lexicographic order of monomials. """
+diff --git a/sympy/polys/polytools.py b/sympy/polys/polytools.py
+index 2cf5e6932..ff6b1dda6 100644
+--- a/sympy/polys/polytools.py
++++ b/sympy/polys/polytools.py
+@@ -6700,7 +6700,10 @@ def __eq__(self, other):
+             return False
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     @property
+     def is_zero_dimensional(self):
+diff --git a/sympy/polys/rings.py b/sympy/polys/rings.py
+index 0cfca2092..acfd1b093 100644
+--- a/sympy/polys/rings.py
++++ b/sympy/polys/rings.py
+@@ -286,7 +286,10 @@ def __eq__(self, other):
+             (other.symbols, other.domain, other.ngens, other.order)
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     def clone(self, symbols=None, domain=None, order=None):
+         return self.__class__(symbols or self.symbols, domain or self.domain, order or self.order)
+diff --git a/sympy/tensor/array/ndim_array.py b/sympy/tensor/array/ndim_array.py
+index 36eb27719..b911ce989 100644
+--- a/sympy/tensor/array/ndim_array.py
++++ b/sympy/tensor/array/ndim_array.py
+@@ -367,7 +367,10 @@ def __eq__(self, other):
+         return (self.shape == other.shape) and (list(self) == list(other))
+ 
+     def __ne__(self, other):
+-        return not self.__eq__(other)
++        res = self.__eq__(other)
++        if res is NotImplemented:
++            return NotImplemented
++        return not res
+ 
+     __truediv__ = __div__
+     __rtruediv__ = __rdiv__

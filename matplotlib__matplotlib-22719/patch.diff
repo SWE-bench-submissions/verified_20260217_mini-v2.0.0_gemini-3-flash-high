@@ -1,0 +1,20 @@
+diff --git a/lib/matplotlib/category.py b/lib/matplotlib/category.py
+index c823b68fd9..3ee3b3da8f 100644
+--- a/lib/matplotlib/category.py
++++ b/lib/matplotlib/category.py
+@@ -59,10 +59,11 @@ class StrCategoryConverter(units.ConversionInterface):
+                              and not isinstance(v, (str, bytes))
+                              for v in values)
+         if is_numlike:
+-            _api.warn_deprecated(
+-                "3.5", message="Support for passing numbers through unit "
+-                "converters is deprecated since %(since)s and support will be "
+-                "removed %(removal)s; use Axis.convert_units instead.")
++            if values.size > 0:
++                _api.warn_deprecated(
++                    "3.5", message="Support for passing numbers through unit "
++                    "converters is deprecated since %(since)s and support will be "
++                    "removed %(removal)s; use Axis.convert_units instead.")
+             return np.asarray(values, dtype=float)
+         # force an update so it also does type checking
+         unit.update(values)

@@ -1,0 +1,20 @@
+diff --git a/django/db/migrations/serializer.py b/django/db/migrations/serializer.py
+index d88cda6e20..4c4ea8f7eb 100644
+--- a/django/db/migrations/serializer.py
++++ b/django/db/migrations/serializer.py
+@@ -167,10 +167,11 @@ class FunctionTypeSerializer(BaseSerializer):
+             self.value.__self__, type
+         ):
+             klass = self.value.__self__
+-            module = klass.__module__
+-            return "%s.%s.%s" % (module, klass.__name__, self.value.__name__), {
+-                "import %s" % module
+-            }
++            if "<" not in klass.__qualname__:
++                module = klass.__module__
++                return "%s.%s.%s" % (module, klass.__qualname__, self.value.__name__), {
++                    "import %s" % module
++                }
+         # Further error checking
+         if self.value.__name__ == "<lambda>":
+             raise ValueError("Cannot serialize function: lambda")

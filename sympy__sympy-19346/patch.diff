@@ -1,0 +1,37 @@
+diff --git a/sympy/printing/repr.py b/sympy/printing/repr.py
+index c936a692c0..212f33c143 100644
+--- a/sympy/printing/repr.py
++++ b/sympy/printing/repr.py
+@@ -12,6 +12,7 @@
+ from sympy.core.function import AppliedUndef
+ from sympy.core.mul import Mul
+ from mpmath.libmp import repr_dps, to_str as mlib_to_str
++from sympy.utilities import default_sort_key
+ 
+ from .printer import Printer
+ 
+@@ -144,6 +145,24 @@ def _print_EmptySequence(self, expr):
+     def _print_list(self, expr):
+         return "[%s]" % self.reprify(expr, ", ")
+ 
++    def _print_set(self, expr):
++        if not expr:
++            return "set()"
++        return "{%s}" % self.reprify(sorted(expr, key=default_sort_key), ", ")
++
++    def _print_frozenset(self, expr):
++        if not expr:
++            return "frozenset()"
++        return "frozenset({%s})" % self.reprify(sorted(expr, key=default_sort_key), ", ")
++
++    def _print_dict(self, expr):
++        items = []
++        keys = sorted(expr.keys(), key=default_sort_key)
++        for k in keys:
++            v = expr[k]
++            items.append("%s: %s" % (self.doprint(k), self.doprint(v)))
++        return "{%s}" % ", ".join(items)
++
+     def _print_MatrixBase(self, expr):
+         # special case for some empty matrices
+         if (expr.rows == 0) ^ (expr.cols == 0):

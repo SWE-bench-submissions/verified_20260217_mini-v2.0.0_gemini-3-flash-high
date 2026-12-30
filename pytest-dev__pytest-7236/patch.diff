@@ -1,0 +1,33 @@
+diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py
+index 773f545af..da1922a16 100644
+--- a/src/_pytest/unittest.py
++++ b/src/_pytest/unittest.py
+@@ -115,13 +115,14 @@ class TestCaseFunction(Function):
+     def setup(self):
+         # a bound method to be called during teardown() if set (see 'runtest()')
+         self._explicit_tearDown = None
++        self._should_call_tearDown = False
+         self._testcase = self.parent.obj(self.name)
+         self._obj = getattr(self._testcase, self.name)
+         if hasattr(self, "_request"):
+             self._request._fillfixtures()
+ 
+     def teardown(self):
+-        if self._explicit_tearDown is not None:
++        if self._explicit_tearDown is not None and self._should_call_tearDown:
+             self._explicit_tearDown()
+             self._explicit_tearDown = None
+         self._testcase = None
+@@ -222,7 +223,11 @@ class TestCaseFunction(Function):
+             # when absolutely needed
+             if self.config.getoption("usepdb"):
+                 self._explicit_tearDown = self._testcase.tearDown
+-                setattr(self._testcase, "tearDown", lambda *args: None)
++
++                def dummy_tearDown(*args, **kwargs):
++                    self._should_call_tearDown = True
++
++                setattr(self._testcase, "tearDown", dummy_tearDown)
+ 
+             # we need to update the actual bound method with self.obj, because
+             # wrap_pytest_function_for_tracing replaces self.obj by a wrapper

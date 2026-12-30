@@ -1,0 +1,69 @@
+diff --git a/sphinx/builders/linkcheck.py b/sphinx/builders/linkcheck.py
+index dd5317087..0e50f7613 100644
+--- a/sphinx/builders/linkcheck.py
++++ b/sphinx/builders/linkcheck.py
+@@ -131,6 +131,40 @@ class CheckExternalLinksBuilder(Builder):
+ 
+             return {}
+ 
++
++        def check_local() -> Tuple[str, str, int]:
++            try:
++                # Resolve the URI relative to the current document
++                srcdir = path.dirname(self.env.doc2path(docname, base=True))
++                if uri.startswith('/'):
++                    targetpath = path.join(self.srcdir, uri[1:])
++                else:
++                    targetpath = path.join(srcdir, uri)
++
++                # split off anchor
++                if '#' in targetpath:
++                    targetpath, _anchor = targetpath.split('#', 1)
++
++                targetpath = unquote(targetpath)
++
++                if path.exists(targetpath):
++                    return 'working', '', 0
++
++                # If not a file, check if it's a docname
++                for suffix in self.config.source_suffix:
++                    if path.exists(targetpath + suffix):
++                        return 'working', '', 0
++
++                # Check for links to documents as .html
++                if targetpath.endswith('.html'):
++                    for suffix in self.config.source_suffix:
++                        if path.exists(targetpath[:-5] + suffix):
++                            return 'working', '', 0
++
++                return 'broken', 'local file does not exist', 0
++            except Exception as err:
++                return 'broken', str(err), 0
++
+         def check_uri() -> Tuple[str, str, int]:
+             # split off anchor
+             if '#' in uri:
+@@ -212,17 +246,18 @@ class CheckExternalLinksBuilder(Builder):
+             # check for various conditions without bothering the network
+             if len(uri) == 0 or uri.startswith(('#', 'mailto:', 'ftp:')):
+                 return 'unchecked', '', 0
+-            elif not uri.startswith(('http:', 'https:')):
+-                return 'local', '', 0
++            for rex in self.to_ignore:
++                if rex.match(uri):
++                    return 'ignored', '', 0
++
++            if not uri.startswith(('http:', 'https:')):
++                return check_local()
+             elif uri in self.good:
+                 return 'working', 'old', 0
+             elif uri in self.broken:
+                 return 'broken', self.broken[uri], 0
+             elif uri in self.redirected:
+                 return 'redirected', self.redirected[uri][0], self.redirected[uri][1]
+-            for rex in self.to_ignore:
+-                if rex.match(uri):
+-                    return 'ignored', '', 0
+ 
+             # need to actually check the URI
+             for _ in range(self.app.config.linkcheck_retries):

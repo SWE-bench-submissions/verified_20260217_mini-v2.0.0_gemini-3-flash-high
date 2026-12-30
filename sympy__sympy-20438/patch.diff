@@ -1,0 +1,63 @@
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index e2e0b7fbcc..108ff3e63c 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -306,6 +306,8 @@ def _eval_simplify(self, **kwargs):
+         r = r.func(*[i.simplify(**kwargs) for i in r.args])
+         if r.is_Relational:
+             dif = r.lhs - r.rhs
++            if not isinstance(dif, Expr):
++                return r
+             # replace dif with a valid Number that will
+             # allow a definitive comparison with 0
+             v = None
+@@ -562,6 +564,15 @@ def _eval_simplify(self, **kwargs):
+         e = super()._eval_simplify(**kwargs)
+         if not isinstance(e, Equality):
+             return e
++        from sympy.sets.sets import Set
++        if isinstance(e.lhs, Set) and isinstance(e.rhs, Set):
++            is_subset = e.lhs.is_subset(e.rhs)
++            is_superset = e.rhs.is_subset(e.lhs)
++            if is_subset is True and is_superset is True:
++                return S.true
++            if is_subset is False or is_superset is False:
++                return S.false
++            return e
+         free = self.free_symbols
+         if len(free) == 1:
+             try:
+diff --git a/sympy/sets/handlers/issubset.py b/sympy/sets/handlers/issubset.py
+index fdca06025a..62e151bdbb 100644
+--- a/sympy/sets/handlers/issubset.py
++++ b/sympy/sets/handlers/issubset.py
+@@ -1,7 +1,7 @@
+ from sympy import S, Symbol
+ from sympy.core.logic import fuzzy_and, fuzzy_bool, fuzzy_not, fuzzy_or
+ from sympy.core.relational import Eq
+-from sympy.sets.sets import FiniteSet, Interval, Set, Union
++from sympy.sets.sets import FiniteSet, Interval, Set, ProductSet, Union
+ from sympy.sets.fancysets import Complexes, Reals, Range, Rationals
+ from sympy.multipledispatch import dispatch
+ 
+@@ -133,3 +133,20 @@ def is_subset_sets(a, b): # noqa:F811
+ @dispatch(Rationals, Range)  # type: ignore # noqa:F811
+ def is_subset_sets(a, b): # noqa:F811
+     return False
++
++@dispatch(ProductSet, ProductSet)
++def is_subset_sets(a, b):
++    if len(a.sets) != len(b.sets):
++        return a.is_empty
++    return fuzzy_and(s.is_subset(t) for s, t in zip(a.sets, b.sets))
++
++@dispatch(ProductSet, Set)
++def is_subset_sets(a, b):
++    if b.is_FiniteSet:
++        if fuzzy_not(a.is_finite_set):
++            return False
++        if a.is_finite_set:
++            if len(a) > len(b):
++                return False
++            return fuzzy_and(b.contains(arg) for arg in a)
++    return None

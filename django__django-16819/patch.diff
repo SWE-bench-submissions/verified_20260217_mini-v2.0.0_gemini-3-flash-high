@@ -1,0 +1,119 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index 967a91fdc8..4a93d61fdc 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -215,6 +215,57 @@ class CreateModel(ModelOperation):
+                     managers=self.managers,
+                 ),
+             ]
++        elif (
++            isinstance(operation, IndexOperation)
++            and self.name_lower == operation.model_name_lower
++        ):
++            if isinstance(operation, AddIndex):
++                return [
++                    CreateModel(
++                        self.name,
++                        fields=self.fields,
++                        options={
++                            **self.options,
++                            "indexes": self.options.get("indexes", []) + [operation.index],
++                        },
++                        bases=self.bases,
++                        managers=self.managers,
++                    ),
++                ]
++            elif isinstance(operation, RemoveIndex):
++                return [
++                    CreateModel(
++                        self.name,
++                        fields=self.fields,
++                        options={
++                            **self.options,
++                            "indexes": [
++                                i
++                                for i in self.options.get("indexes", [])
++                                if i.name != operation.name
++                            ],
++                        },
++                        bases=self.bases,
++                        managers=self.managers,
++                    ),
++                ]
++            elif isinstance(operation, RenameIndex):
++                options = self.options.copy()
++                options["indexes"] = [i.clone() for i in options.get("indexes", [])]
++                for index in options["indexes"]:
++                    if (operation.old_name and index.name == operation.old_name) or (
++                        operation.old_fields and index.fields == operation.old_fields
++                    ):
++                        index.name = operation.new_name
++                return [
++                    CreateModel(
++                        self.name,
++                        fields=self.fields,
++                        options=options,
++                        bases=self.bases,
++                        managers=self.managers,
++                    ),
++                ]
+         elif (
+             isinstance(operation, FieldOperation)
+             and self.name_lower == operation.model_name_lower
+@@ -807,6 +858,11 @@ class IndexOperation(Operation):
+     def model_name_lower(self):
+         return self.model_name.lower()
+ 
++    def reduce(self, operation, app_label):
++        return super().reduce(operation, app_label) or not operation.references_model(
++            self.model_name, app_label
++        )
++
+ 
+ class AddIndex(IndexOperation):
+     """Add an index on a model."""
+@@ -857,6 +913,25 @@ class AddIndex(IndexOperation):
+             self.model_name,
+         )
+ 
++    def reduce(self, operation, app_label):
++        if (
++            isinstance(operation, RemoveIndex)
++            and self.model_name_lower == operation.model_name_lower
++            and self.index.name == operation.name
++        ):
++            return []
++        if (
++            isinstance(operation, RenameIndex)
++            and self.model_name_lower == operation.model_name_lower
++            and self.index.name == operation.old_name
++        ):
++            index = self.index.clone()
++            index.name = operation.new_name
++            return [
++                AddIndex(model_name=self.model_name, index=index),
++            ]
++        return super().reduce(operation, app_label)
++
+     @property
+     def migration_name_fragment(self):
+         return "%s_%s" % (self.model_name_lower, self.index.name.lower())
+@@ -1051,6 +1126,18 @@ class RenameIndex(IndexOperation):
+                     old_fields=self.old_fields,
+                 )
+             ]
++        if (
++            isinstance(operation, RemoveIndex)
++            and self.model_name_lower == operation.model_name_lower
++            and self.new_name == operation.name
++            and self.old_name
++        ):
++            return [
++                RemoveIndex(
++                    model_name=self.model_name,
++                    name=self.old_name,
++                )
++            ]
+         return super().reduce(operation, app_label)
+ 
+ 
